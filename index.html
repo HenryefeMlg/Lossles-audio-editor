@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kayıpsız Ses Düzenleyici ve Kesici</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-color: #6366f1;
+            --accent-hover: #4f46e5;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 24px;
+            text-align: center;
+            font-weight: 600;
+            letter-spacing: -0.025em;
+        }
+
+        .upload-area {
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(15, 23, 42, 0.4);
+            margin-bottom: 16px;
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: var(--accent-color);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .upload-area p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            background: rgba(15, 23, 42, 0.3);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 14px;
+        }
+
+        .control-group.full-width {
+            grid-column: span 2;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            accent-color: var(--accent-color);
+            cursor: pointer;
+        }
+
+        input[type="number"], select {
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="number"]:focus, select:focus {
+            border-color: var(--accent-color);
+        }
+
+        .number-input {
+            width: 85px;
+            text-align: center;
+        }
+
+        select {
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .time-inputs {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .time-inputs span {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 4px;
+            cursor: pointer;
+        }
+
+        .checkbox-group input {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent-color);
+            cursor: pointer;
+        }
+
+        .checkbox-group label {
+            margin-bottom: 0;
+            color: var(--text-color);
+            cursor: pointer;
+        }
+
+        .btn-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 20px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        button:hover {
+            background-color: var(--accent-hover);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            background-color: var(--border-color);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        button.secondary {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+        }
+
+        button.secondary:hover:not(:disabled) {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-color: var(--text-muted);
+        }
+
+        .file-info {
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--accent-color);
+            margin-bottom: 16px;
+            word-break: break-all;
+        }
+
+        .status-msg {
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Kayıpsız Ses Kesici ve Düzenleyici</h1>
+    
+    <div class="upload-area" id="dropArea">
+        <p>Ses dosyasını buraya sürükleyin veya seçmek için tıklayın</p>
+        <input type="file" id="audioFile" accept="audio/*">
+    </div>
+
+    <div id="fileInfo" class="file-info"></div>
+
+    <div class="controls-grid">
+        <!-- Hız ve Pitch -->
+        <div class="control-group full-width">
+            <label for="rateRange">Hız ve Pitch (0.05x - 10.0x)</label>
+            <div class="input-row">
+                <input type="range" id="rateRange" min="0.05" max="10.0" step="0.05" value="1.0">
+                <input type="number" id="rateNumber" class="number-input" min="0.05" max="20.0" step="0.05" value="1.0">
+            </div>
+        </div>
+
+        <!-- Başlangıç Saniyesi -->
+        <div class="control-group">
+            <label>Başlangıç Zamanı</label>
+            <div class="time-inputs">
+                <input type="number" id="startTimeInput" class="number-input" min="0" step="0.1" value="0" placeholder="0">
+                <span>sn</span>
+            </div>
+        </div>
+
+        <!-- Bitiş Saniyesi (Kesici) -->
+        <div class="control-group">
+            <label>Bitiş Zamanı</label>
+            <div class="time-inputs">
+                <input type="number" id="endTimeInput" class="number-input" min="0" step="0.1" value="0" placeholder="0">
+                <span>sn (Max: <span id="maxDuration">0.0</span>)</span>
+            </div>
+        </div>
+
+        <!-- Kalite / Bit Derinliği Seçimi -->
+        <div class="control-group">
+            <label for="bitDepthSelect">Kayıpsız Format (Bit)</label>
+            <select id="bitDepthSelect">
+                <option value="16" selected>16-bit PCM (Standart Kalite)</option>
+                <option value="32">32-bit Float (Ultra / Stüdyo)</option>
+            </select>
+        </div>
+
+        <!-- Döngü Seçeneği -->
+        <div class="control-group" style="display: flex; align-items: center;">
+            <div class="checkbox-group">
+                <input type="checkbox" id="loopCheckbox" checked>
+                <label for="loopCheckbox">Döngüye Al (Loop)</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="btn-container">
+        <button id="playBtn" class="secondary" disabled>Oynat / Durdur</button>
+        <button id="downloadBtn" disabled>Kayıpsız İndir</button>
+    </div>
+
+    <div id="statusMsg" class="status-msg"></div>
+</div>
+
+<script>
+    let audioCtx = null;
+    let audioBuffer = null;
+    let sourceNode = null;
+    let isPlaying = false;
+
+    const dropArea = document.getElementById('dropArea');
+    const audioFileInput = document.getElementById('audioFile');
+    const fileInfo = document.getElementById('fileInfo');
+    const rateRange = document.getElementById('rateRange');
+    const rateNumber = document.getElementById('rateNumber');
+    const startTimeInput = document.getElementById('startTimeInput');
+    const endTimeInput = document.getElementById('endTimeInput');
+    const maxDurationSpan = document.getElementById('maxDuration');
+    const bitDepthSelect = document.getElementById('bitDepthSelect');
+    const loopCheckbox = document.getElementById('loopCheckbox');
+    const playBtn = document.getElementById('playBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const statusMsg = document.getElementById('statusMsg');
+
+    dropArea.addEventListener('click', () => audioFileInput.click());
+    
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropArea.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            dropArea.classList.add('dragover');
+        }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropArea.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            dropArea.classList.remove('dragover');
+        }, false);
+    });
+
+    dropArea.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        if (files.length) {
+            audioFileInput.files = files;
+            handleFile(files[0]);
+        }
+    });
+
+    audioFileInput.addEventListener('change', (e) => {
+        if (e.target.files.length) {
+            handleFile(e.target.files[0]);
+        }
+    });
+
+    rateRange.addEventListener('input', () => {
+        rateNumber.value = rateRange.value;
+        if (isPlaying) updateAudioParams();
+    });
+    
+    rateNumber.addEventListener('input', () => {
+        let val = parseFloat(rateNumber.value);
+        if (!isNaN(val)) {
+            if (val <= 10.0) {
+                rateRange.value = val;
+            }
+        }
+        if (isPlaying) updateAudioParams();
+    });
+
+    startTimeInput.addEventListener('input', () => {
+        if (isPlaying) restartPlayback();
+    });
+
+    endTimeInput.addEventListener('input', () => {
+        if (isPlaying) restartPlayback();
+    });
+
+    loopCheckbox.addEventListener('change', () => {
+        if (sourceNode) {
+            sourceNode.loop = loopCheckbox.checked;
+        }
+    });
+
+    async function handleFile(file) {
+        if (!file.type.startsWith('audio/')) {
+            alert('Lütfen geçerli bir ses dosyası yükleyin.');
+            return;
+        }
+
+        fileInfo.textContent = `Yüklenen: ${file.name}`;
+        statusMsg.textContent = 'Kayıpsız ses verisi okunuyor...';
+
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        try {
+            const arrayBuffer = await file.arrayBuffer();
+            audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+            
+            maxDurationSpan.textContent = audioBuffer.duration.toFixed(1);
+            startTimeInput.max = audioBuffer.duration;
+            endTimeInput.max = audioBuffer.duration;
+            endTimeInput.value = audioBuffer.duration.toFixed(1);
+            
+            playBtn.disabled = false;
+            downloadBtn.disabled = false;
+            statusMsg.textContent = 'Dosya hazır. Kesip, hızlandırıp veya döngüye alıp indirebilirsiniz.';
+            
+            stopAudio();
+        } catch (err) {
+            console.error(err);
+            statusMsg.textContent = 'Ses dosyası çözümlenirken bir hata oluştu.';
+        }
+    }
+
+    function updateAudioParams() {
+        if (sourceNode) {
+            let rate = parseFloat(rateNumber.value);
+            if (isNaN(rate) || rate <= 0) rate = 0.05;
+            sourceNode.playbackRate.setValueAtTime(rate, audioCtx.currentTime);
+        }
+    }
+
+    function stopAudio() {
+        if (sourceNode) {
+            try {
+                sourceNode.stop();
+                sourceNode.disconnect();
+            } catch (e) {}
+            sourceNode = null;
+        }
+        isPlaying = false;
+        playBtn.textContent = 'Oynat / Durdur';
+    }
+
+    function restartPlayback() {
+        stopAudio();
+        playAudio();
+    }
+
+    function playAudio() {
+        if (!audioBuffer) return;
+
+        if (isPlaying) {
+            stopAudio();
+            return;
+        }
+
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+
+        let rate = parseFloat(rateNumber.value);
+        if (isNaN(rate) || rate <= 0) rate = 0.05;
+
+        let startSec = parseFloat(startTimeInput.value) || 0;
+        let endSec = parseFloat(endTimeInput.value) || audioBuffer.duration;
+
+        if (startSec < 0) startSec = 0;
+        if (endSec > audioBuffer.duration) endSec = audioBuffer.duration;
+        if (startSec >= endSec) startSec = 0;
+
+        sourceNode = audioCtx.createBufferSource();
+        sourceNode.buffer = audioBuffer;
+        sourceNode.playbackRate.setValueAtTime(rate, audioCtx.currentTime);
+        
+        sourceNode.loop = loopCheckbox.checked;
+        sourceNode.loopStart = startSec;
+        sourceNode.loopEnd = endSec;
+
+        sourceNode.connect(audioCtx.destination);
+
+        sourceNode.start(0, startSec);
+        isPlaying = true;
+        playBtn.textContent = 'Durdur';
+
+        sourceNode.onended = () => {
+            if (isPlaying && !sourceNode.loop) {
+                stopAudio();
+            }
+        };
+    }
+
+    playBtn.addEventListener('click', playAudio);
+
+    downloadBtn.addEventListener('click', async () => {
+        if (!audioBuffer) return;
+
+        statusMsg.textContent = 'Kayıpsız ham ses kesiliyor ve oluşturuluyor...';
+        downloadBtn.disabled = true;
+
+        let rate = parseFloat(rateNumber.value);
+        if (isNaN(rate) || rate <= 0) rate = 0.05;
+
+        const startSec = parseFloat(startTimeInput.value) || 0;
+        let endSec = parseFloat(endTimeInput.value) || audioBuffer.duration;
+        const bitDepth = parseInt(bitDepthSelect.value);
+        
+        if (startSec < 0) startSec = 0;
+        if (endSec > audioBuffer.duration) endSec = audioBuffer.duration;
+        if (startSec >= endSec) endSec = audioBuffer.duration;
+
+        const originalDuration = endSec - startSec;
+        const newDuration = originalDuration / rate;
+
+        const offlineCtx = new OfflineAudioContext(
+            audioBuffer.numberOfChannels,
+            Math.ceil(audioBuffer.sampleRate * newDuration),
+            audioBuffer.sampleRate
+        );
+
+        const offlineSource = offlineCtx.createBufferSource();
+        offlineSource.buffer = audioBuffer;
+        offlineSource.playbackRate.setValueAtTime(rate, 0);
+        
+        offlineSource.connect(offlineCtx.destination);
+        offlineSource.start(0, startSec, originalDuration);
+
+        try {
+            const renderedBuffer = await offlineCtx.startRendering();
+            const wavBlob = bufferToWaveLossless(renderedBuffer, renderedBuffer.length, bitDepth);
+            
+            const url = URL.createObjectURL(wavBlob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = `kesilmis_kayipsiz_${bitDepth}bit.wav`;
+            document.body.appendChild(a);
+            a.click();
+            
+            setTimeout(() => {
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+                statusMsg.textContent = 'Kayıpsız kesme ve indirme tamamlandı!';
+                downloadBtn.disabled = false;
+            }, 100);
+
+        } catch (err) {
+            console.error(err);
+            statusMsg.textContent = 'Dosya kesilirken hata oluştu.';
+            downloadBtn.disabled = false;
+        }
+    });
+
+    function bufferToWaveLossless(abuffer, len, bitDepth) {
+        const numOfChan = abuffer.numberOfChannels;
+        const bytesPerSample = bitDepth / 8;
+        const blockAlign = numOfChan * bytesPerSample;
+        const byteRate = abuffer.sampleRate * blockAlign;
+        const dataSize = len * blockAlign;
+        const chunkSize = 36 + dataSize;
+        
+        const buffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buffer);
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+
+        writeString(view, 0, 'RIFF');
+        view.setUint32(4, chunkSize, true);
+        writeString(view, 8, 'WAVE');
+        writeString(view, 12, 'fmt ');
+        view.setUint32(16, 16, true);
+        
+        view.setUint16(20, bitDepth === 32 ? 3 : 1, true);
+        view.setUint16(22, numOfChan, true);
+        view.setUint32(24, abuffer.sampleRate, true);
+        view.setUint32(28, byteRate, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, bitDepth, true);
+        
+        writeString(view, 36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        const channels = [];
+        for (let i = 0; i < numOfChan; i++) {
+            channels.push(abuffer.getChannelData(i));
+        }
+
+        let offset = 44;
+        for (let i = 0; i < len; i++) {
+            for (let ch = 0; ch < numOfChan; ch++) {
+                let sample = Math.max(-1, Math.min(1, channels[ch][i]));
+                if (bitDepth === 16) {
+                    sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+                    view.setInt16(offset, sample, true);
+                    offset += 2;
+                } else {
+                    view.setFloat32(offset, sample, true);
+                    offset += 4;
+                }
+            }
+        }
+
+        return new Blob([buffer], { type: 'audio/wav' });
+    }
+</script>
+
+</body>
+</html>
